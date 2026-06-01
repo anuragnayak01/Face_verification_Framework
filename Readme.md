@@ -28,26 +28,26 @@ identity-preserving embeddings. This pipeline addresses that by combining:
 ---
 
 ## Repository Structure
-├── 01_dataset_preparation.ipynb
-│     Generates verification pair CSVs for all three datasets.
-│     Outputs: morph_val_pairs.csv, morph_test_pairs.csv,
-│              fgnet_test_pairs.csv, agedb_test_pairs.csv
-│
-├── 02a_sam_age_transformation_morph.ipynb
-│     Runs bidirectional SAM transformation on MORPH val pairs (GPU heavy).
-│     Produces 4 aligned/transformed images per pair with checkpoint resume.
-│
-├── 02b_sam_age_transformation_cross_dataset.ipynb
-│     Continues SAM transformation for MORPH test + FG-NET + AgeDB-30.
-│
-├── 03a_similarity_extraction_morph.ipynb
-│     Extracts 12 similarity scores (ArcFace, EfficientNet-B0, VGG16,
-│     LPIPS, SSIM) for MORPH val and test pairs.
-│
-├── 03b_similarity_extraction_cross_dataset.ipynb
-│     Extracts similarity scores for FG-NET and AgeDB-30 pairs.
-│
-└── 04_fusion_threshold_evaluation.ipynb
+  dataset_preparation.ipynb
+     Generates verification pair CSVs for all three datasets.
+     Outputs: morph_val_pairs.csv, morph_test_pairs.csv,
+               fgnet_test_pairs.csv, agedb_test_pairs.csv
+ 
+   sam_age_transformation_morph.ipynb
+     Runs bidirectional SAM transformation on MORPH val pairs (GPU heavy).
+     Produces 4 aligned/transformed images per pair with checkpoint resume.
+
+  sam_age_transformation_cross_dataset.ipynb
+     Continues SAM transformation for MORPH test + FG-NET + AgeDB-30.
+
+ similarity_extraction_morph.ipynb
+    Extracts 12 similarity scores (ArcFace, EfficientNet-B0, VGG16,
+     LPIPS, SSIM) for MORPH val and test pairs.
+
+ similarity_extraction_cross_dataset.ipynb
+     Extracts similarity scores for FG-NET and AgeDB-30 pairs.
+
+ fusion_threshold_evaluation.ipynb
 Z-score normalization, per-category LogReg training, NP threshold
 optimization, ablation studies, and full evaluation across all datasets.
 
