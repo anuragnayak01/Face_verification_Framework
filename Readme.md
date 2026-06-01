@@ -108,17 +108,7 @@ d′ improves from 7.34 → 16.06 after fusion (MORPH-2 small-gap pairs).
 
 ---
 
-## Citation
-
-If you use this code or pipeline, please cite the accompanying paper:
-
-```bibtex
-@article{aifv2025,
-  title   = {Age-Invariant Identity Verification Using Bidirectional
-             SAM-Based Age Transformation and Multi-Model Score Fusion},
-  year    = {2025}
-}
-```
+ 
 
 ---
 
