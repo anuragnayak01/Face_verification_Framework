@@ -67,15 +67,7 @@ Datasets are **not included** in this repository. Download links:
 - FG-NET: [Kaggle](https://www.kaggle.com/datasets/mulukentesfaye/fgnet)
 - AgeDB-30: [InsightFace release](https://github.com/deepinsight/insightface)
 
----
-
-## Pipeline Flow
-Notebook 1          Notebook 2a/2b         Notebook 3a/3b        Notebook 4
-──────────          ──────────────         ──────────────        ──────────
-Dataset      →   SAM Bidirectional   →   12-Score Multi-    →   Fusion +
-Preparation      Age Transformation      Model Extraction       Evaluation
-(pair CSVs)      (4 images/pair)         (similarity CSVs)      (results)
-
+ 
 ---
 
 ## Key Dependencies
