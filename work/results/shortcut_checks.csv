@@ -1,0 +1,9 @@
+set,gap_only_auc,genuine_frac_by_cat
+morph_fusion_fit,0.5001640591257486,"{""small"": 0.5, ""medium"": 0.5, ""large"": 0.5}"
+morph_fusion_fit_hard,0.5284953585019414,"{""small"": 0.509, ""medium"": 0.449, ""large"": 0.516}"
+morph_calib,0.5,"{""small"": 0.5, ""medium"": 0.5, ""large"": 0.5}"
+morph_calib_hard,0.5507094932770609,"{""small"": 0.516, ""medium"": 0.427, ""large"": 1.0}"
+morph_test,0.5000402526726824,"{""small"": 0.5, ""medium"": 0.5, ""large"": 0.5}"
+morph_test_hard,0.5355706846440809,"{""small"": 0.507, ""medium"": 0.468, ""large"": 0.5}"
+fgnet,0.5,"{""small"": 0.5, ""medium"": 0.5, ""large"": 0.5}"
+fgnet_hard,0.5268144266401564,"{""small"": 0.464, ""medium"": 0.512, ""large"": 0.514}"

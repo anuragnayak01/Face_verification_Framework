@@ -1,0 +1,14 @@
+data/
+work/embed/
+work/edits/
+*.pt
+*.onnx
+*.npy
+kaggle.json
+__pycache__/
+logs/*.txt
+logs/*.log
+.ipynb_checkpoints/
+*.bak*
+third_party/
+logs/*.out

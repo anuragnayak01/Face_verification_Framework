@@ -1,0 +1,9 @@
+set,n_pairs,common,coverage
+morph_fusion_fit,2492,2491,0.9995987158908507
+morph_fusion_fit_hard,2492,2492,1.0
+morph_calib,1332,1332,1.0
+morph_calib_hard,1332,1332,1.0
+morph_test,2514,2512,0.9992044550517104
+morph_test_hard,2514,2512,0.9992044550517104
+fgnet,9906,9906,1.0
+fgnet_hard,9896,9896,1.0

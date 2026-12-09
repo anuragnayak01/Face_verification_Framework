@@ -1,0 +1,3 @@
+view,n_edited_images,sec_per_image_mean,sec_per_image_p95,est_sec_per_pair,passes_per_image_mean,gpu_peak_gb,note
+sam,33128.0,0.23576619856975356,0.3751101493835449,0.4715323971395071,1.0,2.66,
+direct/afn/graph,,,,,,,"embedding + small heads: see per-chunk timings in logs/02_embed_*.log (seconds per chunk, chunk_size items)"

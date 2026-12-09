@@ -1,0 +1,77 @@
+# gafnet2 configuration. One config for every script (see coding_notes/00_shared_pipeline.md).
+seed: 42
+
+paths:
+  work_dir: work          # pairs, splits, scores, caches (put on a big disk)
+  log_dir: logs
+  kagglehub_cache: work/kagglehub   # datasets are big: NOT /dev/shm
+  data_paths_json: work/data_paths.json
+
+# Model downloads go to RAM-backed /dev/shm (set in common/env.py before any HF import).
+tmp_cache:
+  hf_home: /dev/shm/hf-cache
+  hf_hub_cache: /dev/shm/hf-cache/hub
+  transformers_cache: /dev/shm/hf-cache/transformers
+  torch_home: /dev/shm/torch-cache
+  insightface_home: /dev/shm/insightface
+  xdg_cache: /dev/shm/xdg-cache
+  min_free_gb: 4          # warn if /dev/shm has less free space than this
+
+kaggle:
+  datasets:
+    morph: chiragsaipanuganti/morph
+    fgnet: mulukentesfaye/fgnet
+    # REPLACE with the exact slug you used before (it was truncated in my notes):
+    agedb: ""
+
+# Age-gap categories (same as the original paper code).
+ages:
+  min_gap: 3
+  small_max: 5
+  medium_max: 15
+  sam_multistep_over: 1000     # v3: single-step like official SAM (5y hops destroyed identity)
+  sam_step: 5
+
+splits:                      # person-disjoint, MORPH only
+  view_train: 0.35
+  fusion_fit: 0.25
+  calib: 0.15
+  test: 0.25
+pairs:
+  max_pairs_per_person_per_category: 10
+  impostor_ratio: 1.0        # impostors per genuine (raise for TAR@FAR=0.01%)
+  hard_impostor_topk: 20     # hard-impostor protocol: same gender, nearest age
+
+# 8 worker slots. CUDA_VISIBLE_DEVICES is set per worker by scripts/launch_workers.sh.
+# VERIFY the device strings with `nvidia-smi -L` (MIG devices are usually "MIG-<uuid>").
+# Your listing shows only 2 distinct UUIDs shared by 4 workers each, so budgets divide the memory.
+workers:
+  - {id: 0, device: "MIG-e3b4caab-3d5e-59da-b511-912407a65cb8", mem_gb: 22.5,  speed: 1.0}
+  - {id: 1, device: "MIG-9416173c-0e50-50e6-b4f8-d9117e6e876b", mem_gb: 22.5,  speed: 1.0}
+  - {id: 2, device: "MIG-c1433584-b64a-5f40-8301-dbeb8ed10f49", mem_gb: 22.5,  speed: 1.0}
+  - {id: 3, device: "MIG-98e8b333-2654-5869-a965-9a2ebdbd81c2", mem_gb: 22.5,  speed: 1.0}
+  - {id: 4, device: "MIG-466bc5d7-aa83-55df-bbb8-dd742d942917", mem_gb: 23.0, speed: 1.1}
+  - {id: 5, device: "MIG-4a169099-aa46-5402-8fdc-dbea2bb9985e", mem_gb: 23.0, speed: 1.1}
+  - {id: 6, device: "MIG-d73b24fe-658d-50ed-9477-c128e5de365f", mem_gb: 23.0, speed: 1.1}
+  - {id: 7, device: "MIG-1d26a730-a3a2-5a76-aa3b-550c416cd3a4", mem_gb: 23.0, speed: 1.1}
+
+# Minimum per-worker memory (GB) a task needs; the launcher only starts eligible workers.
+task_min_mem_gb:
+  direct: 3
+  sam: 8          # estimate: verify with a 20-image test
+  fading: 16      # estimate: verify with a 20-image test
+  graph_afn: 4
+
+queue:
+  chunk_size: 64
+  stale_claim_seconds: 7200
+  heartbeat_seconds: 60
+
+editors:
+  sam:
+    repo_dir: third_party/SAM
+    checkpoint: /dev/shm/torch-cache/sam_ffhq_aging.pt
+  fading:
+    repo_dir: third_party/FADING
+    specialized_path: /dev/shm/hf-cache/fading_specialized   # from the repo's Google Drive link
+    # FADING needs source age AND gender per image (see 03_fading_view notes).

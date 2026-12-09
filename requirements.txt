@@ -1,0 +1,17 @@
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+pyyaml
+tqdm
+pillow
+opencv-python-headless
+kagglehub
+# GPU stack: install the CUDA build matching your driver (Blackwell needs a recent torch/cu12.8+ build)
+torch
+torchvision
+onnxruntime-gpu
+insightface
+statsmodels
+# SAM repo needs its own deps (ninja, etc.); FADING needs diffusers/transformers/accelerate - use a SEPARATE env for FADING.
