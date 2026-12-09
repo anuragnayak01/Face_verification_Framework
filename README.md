@@ -1,67 +1,68 @@
-# gafnet2 - rebuilt experiments (direct + SAM + FADING + AFN-style + graph)
+# Age-gap-aware face verification: a controlled evaluation
 
-Read `coding_notes/00-09_*.md` first (rules per part). Everything long runs DETACHED; logs go to `logs/`.
+Code, configuration and saved results for the paper "Age-Gap-Aware Face Verification: A Controlled Evaluation of Score Fusion, Synthetic Age Normalization and Three-Class Decisions".
 
-## Run everything (detached, resumable)
+The first submission is kept under the tag `v1-original-submission` and the branch `original-submission`. This `main` branch holds the revised study.
+
+## What the study does
+
+- Person-disjoint MORPH-2 splits (view_train 35%, fusion_fit 25%, calib 15%, test 25%, seed 42) with identity cleaning.
+- Cross-dataset tests on FG-NET. AgeDB-30 is not used, because the release we obtained has no ages or identities. FADING was not evaluated.
+- Standard impostors (same gender, gap-matched) and hard look-alike impostors mined with antelopev2.
+- Views: direct ArcFace (InsightFace buffalo_l), SAM age editing, an AFN-style head, a texture graph.
+- Fusion: logistic regression (per category, global, global with gap), with gradient boosting and Random Forest as comparisons.
+- Three-class decision (accept, review, reject) with per-category Neyman-Pearson thresholds (1% FAR, 5% FRR).
+- Person-cluster bootstrap, paired AUC differences against raw ArcFace with Holm correction, calibration, cost-sensitive thresholds.
+
+## Layout
+
+| Folder | Content |
+|---|---|
+| `scripts/` | numbered pipeline steps 00 to 15 and helper scripts |
+| `common/` | shared code (metrics, alignment, editors, logging) |
+| `tests/` | synthetic tests; run them as scripts, for example `python tests/test_closeout.py` |
+| `config.yaml` | paths, split seed, gap categories, operating points |
+| `logs/*.sh` | runners such as `closeout.sh` |
+| `work/results*/` | saved tables and figures cited in the paper |
+| `paper/` | LaTeX source and figures |
+
+## Setup
+
 ```bash
-pip install -r requirements.txt            # GPU stack: install the CUDA build matching your driver (Blackwell: recent torch)
-# 1) edit config.yaml: AgeDB slug (REPLACE-ME), worker device strings (verify with `nvidia-smi -L`)
-# 2) OPTIONAL smoke tests first (look at the outputs!):
-#    python scripts/03_edit_sam.py --build-jobs && CUDA_VISIBLE_DEVICES=<dev> python scripts/03_edit_sam.py --worker 4 --smoke 20
-nohup scripts/run_pipeline.sh --kaggle-json /path/to/kaggle.json > logs/pipeline.txt 2>&1 &
-#    options: --with-fading (only after the FADING adapter is verified) --skip-sam --agedb-ages ages.csv
-tail -f logs/pipeline.txt ; tail -f logs/*.log ; nvidia-smi
+pip install -r requirements.txt
 ```
-Finished stages leave `work/pipeline_state/<stage>.done` (delete one to re-run it). Stop: `scripts/stop_workers.sh <task>`.
-Final outputs: `work/results/report.md` + CSVs, `work/manifest.json`.
 
-## Pipeline stages
-| # | script | what | needs |
-|---|---|---|---|
-| 00 | `00_download_data.py` | kagglehub download (kaggle.json copied to ~/.kaggle, never logged) | network |
-| 01 | `01_audit_and_pairs.py` | MORPH age-offset audit, person-disjoint splits (view_train/fusion_fit/calib/test), pairs, matched-gap same-gender impostors, AgeDB ages=unknown unless supplied | CPU |
-| 02 | `02_extract_direct.py` | ArcFace embeddings, resize AND canonical alignment, gender/age attrs; `--set orig/sam/fading`, `--pack buffalo_l/antelopev2` | GPU x8 |
-| 05 | `05_hard_impostors.py` | look-alike impostors (mined with antelopev2 to avoid ArcFace judging itself) | CPU |
-| 03 | `03_edit_sam.py` | SAM edits (fwd img1->age2, bwd img2->age1), multi-step | GPU x8 |
-| 04 | `04_edit_fading.py` | FADING edits (**adapter unverified**) | GPU (>=16 GB) |
-| 07 | `07_extract_graph_inputs.py` | 68 landmarks + 9 region embeddings | GPU x8 |
-| 08 | `08_train_afn.py` | AFN-inspired factorization (+ nohcr, linear controls), 3 seeds | GPU |
-| 09 | `09_train_graph.py` | graph transformer (+ geom-only, app-only controls), 3 seeds | GPU |
-| 06 | `06_score_views.py` | raw-cosine scores, IPS, skipped flags per pair | CPU |
-| 10 | `10_fuse_evaluate.py` | fusion, NP thresholds, calibration, 3-class, bootstrap, paired tests, report | CPU |
-| 11 | `11_compute_report.py` | s/pair, passes, GPU peak memory | CPU |
+- Install the PyTorch build that matches your CUDA driver.
+- SAM: clone https://github.com/yuval-alaluf/SAM into `third_party/SAM` and place `sam_ffhq_aging.pt` at the path set in `config.yaml`.
+- Datasets: download MORPH-2 and FG-NET from their owners (links are in the paper). The face images are not redistributed here.
 
-## What was tested here (sandbox: no GPU, no torch, no network, no pyarrow)
-`python tests/test_core.py`, `python tests/test_scoring_synthetic.py`, `python tests/test_fuse_synthetic.py` all pass:
-metrics, queue (8 processes, stale claims, poisoned chunks), pair/split/impostor logic, 05 + 06 on synthetic embeddings
-(key mapping, NaN fallback, skipped flags, hard impostors harder than random), and the full 10 on synthetic scores
-with planted truth (an informative view IS flagged as a supported gain, a no-information view is NOT, AgeDB without
-ages only gets global models, thresholds land near the NP targets). The pipeline runner's resume/fail logic was
-tested with stub stages.
-**NOT run (needs your machine): 00, 02, 03, 04, 07, 08, 09 and the real data layout in 01.** 08/09 are only
-syntax-checked and desk-checked: expect to fix small things on the first `--epochs 2` run.
+## Run order
 
-## Things to check/decide before the long run
-1. **GPU slots.** Your listing shows 2 distinct UUIDs shared by 4 workers each; `config.yaml` divides memory
-   (5.9 GB / 23.7 GB per worker). SAM (8 GB) / FADING (16 GB) minimums are ESTIMATES: read the logged peak memory in the smoke run.
-2. **AgeDB**: slug in config; ages unknown -> editors skip it; evaluated with direct/AFN/graph + global models only
-   (pass `--agedb-ages image,age.csv` or validated estimates to enable categories + editors).
-3. **MORPH age**: step 01 logs filename-age minus CSV-age; choose with `01 --morph-age-source filename|csv` (default filename).
-4. **FADING**: README read only. Needs source age + gender per image; output naming undocumented; license not stated.
-   Replace the CLI call by an in-process call (model loads once per worker).
-5. Landmarks come from insightface's 68-pt model (not dlib) - say so in the paper.
-6. AFN view is **AFN-inspired** (frozen embeddings), not the published AFN.
-7. Paired tests use a normal-approximation p from the bootstrap SE; Holm within each model family
-   (per_category x {all,large} is the pre-registered family). McNemar tests are not implemented.
-8. Quality-shortcut probe (predict label from image blur/resolution) from notes/09 is NOT implemented; only the gap-only AUC check is.
-9. antelopev2 download may need a manual unzip into `$INSIGHTFACE_HOME/models/antelopev2`.
-10. /dev/shm is RAM: model caches vanish on reboot and count against memory (script warns when low).
+Long jobs should run detached, for example:
 
-## Review fixes (second line-by-line pass)
-Queue: workers now poll until every chunk is done/poisoned (no early exit while a dead worker's claim is still fresh) and free their own stale claims on restart;
-job-list fingerprint refuses a queue whose job list changed. IDs are read as strings everywhere. ArcMargin guard for th+m>pi; distance correlation no longer uses cdist (NaN grads).
-01: NaN-gender bug in impostor matching fixed, view_train gets no eval pairs. 02: uses insightface's own aligned embedding. 03: SAM outputs resized to 256. 04: reads gender attrs from the right folder.
-08: age-leakage probe grouped by person. 08/09: fail loudly if validation AUC is never finite.
-Still open: AgeDB relative-path ids / identity clusters (check 01 on the real folder), 05/06/07/10/11 and shell scripts desk-checked only partly, FADING adapter unverified.
+```bash
+nohup setsid bash logs/closeout.sh > logs/closeout.txt 2>&1 < /dev/null &
+```
 
-SAM: clone https://github.com/yuval-alaluf/SAM into third_party/SAM and place sam_ffhq_aging.pt at the path set in config.yaml.
+Main steps: `15_env_report.py`, `11_compute_report.py`, `10_fuse_evaluate.py`, `12_extra_analyses.py`, `14_closeout.py`. Earlier steps (`00` to `09`) download data, build pairs, extract embeddings, edit images with SAM and train the AFN-style and graph heads.
+
+## Model files and SHA-256
+
+| File | SHA-256 |
+|---|---|
+| `sam_ffhq_aging.pt` (SAM, 2,270,547,237 bytes) | `6fbd6085e2e6001f51f6dee896ae5ba7bd6c3fab5c06fadba75f2a12188ba143` |
+| `w600k_r50.onnx` (InsightFace buffalo_l, ArcFace) | `4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43` |
+| `glintr100.onnx` (InsightFace antelopev2, recogniser for hard impostors; re-downloaded) | `4ab1d6435d639628a6f3e5008dd4f929edf4c4124b1a7169e1048f9fef534cdf` |
+
+Software versions and hardware are in `work/results/environment.md`.
+
+## Main results (see the paper for tables and intervals)
+
+- Standard impostors understate the false acceptance rate by about 100 times compared with look-alike impostors.
+- Thresholds calibrated on MORPH-2 do not transfer to FG-NET without recalibration.
+- Conditioning the fused score on the known age gap gives a small supported AUC gain over raw ArcFace.
+- SAM, the AFN-style head, the texture graph and nonlinear fusion give no supported cross-dataset gain.
+
+## Licence
+
+See `LICENSE`.
